@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vacaciones - Plantilla</title>
+  <meta name="theme-color" content="#1e3c72">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      padding: 20px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .app {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+      width: 100%;
+      max-width: 480px;
+      padding: 30px 24px;
+      margin-top: 20px;
+    }
+
+    h1 { text-align: center; color: #1e3c72; font-size: 22px; margin-bottom: 6px; }
+    .sub { text-align: center; color: #777; font-size: 13px; margin-bottom: 24px; }
+
+    .btn {
+      width: 100%;
+      padding: 15px;
+      margin-bottom: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.3s;
+      color: #fff;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primario { background: #1e3c72; }
+    .btn-primario:hover { background: #2a5298; }
+    .btn-verde { background: #25d366; }
+    .btn-verde:hover { background: #1ebe5b; }
+    .btn-naranja { background: #f39c12; }
+    .btn-naranja:hover { background: #e67e22; }
+    .btn-gris { background: #95a5a6; }
+    .btn-gris:hover { background: #7f8c8d; }
+    .btn-rojo { background: #e74c3c; }
+    .btn-rojo:hover { background: #c0392b; }
+
+    #btnInstalar { background: #1e3c72; display: none; }
+    #btnInstalar:hover { background: #2a5298; }
+
+    .seccion { display: none; }
+    .seccion.activa { display: block; }
+
+    label { display: block; font-size: 14px; font-weight: 600; color: #333; margin: 12px 0 6px; }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.3s;
+      background: #fff;
+    }
+    input:focus, select:focus { border-color: #2a5298; }
+
+    .tarjeta {
+      background: #f7f9fc;
+      border-left: 5px solid #1e3c72;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+    .tarjeta h3 { color: #1e3c72; font-size: 16px; margin-bottom: 6px; }
+    .tarjeta p { font-size: 14px; color: #555; margin-bottom: 3px; }
+    .tarjeta .estado {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      margin-top: 6px;
+    }
+    .estado-pendiente { background: #f39c12; }
+    .estado-activa { background: #25d366; }
+    .estado-vencida { background: #95a5a6; }
+
+    .vacio { text-align: center; color: #999; padding: 30px 10px; font-size: 14px; }
+
+    .alerta {
+      background: #ffe8e8;
+      color: #c0392b;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-top: 10px;
+      display: none;
+    }
+    .alerta.ok { background: #e8f8ec; color: #1e7e34; display: block; }
+    .alerta.error { display: block; }
+
+    .fila { display: flex; gap: 10px; }
+    .fila .btn { margin-bottom: 0; }
+
+    hr { border: none; border-top: 1px solid #eee; margin: 18px 0; }
+
+    .back {
+      background: none;
+      border: none;
+      color: #1e3c72;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 16px;
+      padding: 0;
+    }
+    .back:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <div id="menuPrincipal" class="seccion activa">
+    <h1>🌴 Vacaciones</h1>
+    <p class="sub">Gestión de vacaciones de la plantilla</p>
+    <button class="btn btn-primario" onclick="irA('login')">🔐 Asignar vacaciones</button>
+    <button class="btn btn-verde" onclick="irA('verLista')">👀 Ver vacaciones</button>
+    <button class="btn" id="btnInstalar" type="button">⬇️ Instalar en el teléfono</button>
+  </div>
+
+  <div id="login" class="seccion">
+    <button class="back" onclick="irA('menuPrincipal')">← Volver</button>
+    <h1>🔐 Acceso</h1>
+    <p class="sub">Ingresa la contraseña de administrador</p>
+    <label>Contraseña</label>
+    <input type="password" id="passAdmin" placeholder="••••••">
+    <div id="alertaLogin" class="alerta"></div>
+    <button class="btn btn-primario" onclick="validarPass()">Entrar</button>
+  </div>
+
+  <div id="panelAdmin" class="seccion">
+    <button class="back" onclick="irA('menuPrincipal')">← Volver</button>
+    <h1>⚙️ Panel Admin</h1>
+    <p class="sub">¿Qué deseas hacer?</p>
+    <button class="btn btn-primario" onclick="irA('asignar')">➕ Asignar vacaciones</button>
+    <button class="btn btn-naranja" onclick="irA('modificarLista')">✏️ Modificar vacaciones</button>
+    <button class="btn btn-rojo" onclick="irA('eliminarLista')">🗑️ Eliminar vacaciones</button>
+  </div>
+
+  <div id="asignar" class="seccion">
+    <button class="back" onclick="irA('panelAdmin')">← Volver</button>
+    <h1>➕ Asignar vacaciones</h1>
+    <p class="sub">Selecciona al empleado y las fechas</p>
+    <label>Empleado</label>
+    <select id="selEmpleadoAsignar"></select>
+    <label>Fecha de inicio</label>
+    <input type="date" id="fechaInicio">
+    <label>Fecha de fin</label>
+    <input type="date" id="fechaFin">
+    <div id="alertaAsignar" class="alerta"></div>
+    <button class="btn btn-verde" onclick="asignarVacaciones()">💾 Guardar vacaciones</button>
+  </div>
+
+  <div id="modificarLista" class="seccion">
+    <button class="back" onclick="irA('panelAdmin')">← Volver</button>
+    <h1>✏️ Modificar vacaciones</h1>
+    <p class="sub">Selecciona un registro para editar</p>
+    <div id="listaModificar"></div>
+  </div>
+
+  <div id="modificarForm" class="seccion">
+    <button class="back" onclick="irA('modificarLista')">← Volver</button>
+    <h1>✏️ Editar vacaciones</h1>
+    <p class="sub" id="nombreEditando"></p>
+    <label>Fecha de inicio</label>
+    <input type="date" id="editInicio">
+    <label>Fecha de fin</label>
+    <input type="date" id="editFin">
+    <div id="alertaEditar" class="alerta"></div>
+    <div class="fila" style="margin-top:12px;">
+      <button class="btn btn-verde" onclick="guardarEdicion()">💾 Guardar cambios</button>
+    </div>
+  </div>
+
+  <div id="eliminarLista" class="seccion">
+    <button class="back" onclick="irA('panelAdmin')">← Volver</button>
+    <h1>🗑️ Eliminar vacaciones</h1>
+    <p class="sub">Selecciona un registro para eliminar</p>
+    <div id="listaEliminar"></div>
+  </div>
+
+  <div id="verLista" class="seccion">
+    <button class="back" onclick="irA('menuPrincipal')">← Volver</button>
+    <h1>👀 Ver vacaciones</h1>
+    <p class="sub">Consulta las vacaciones asignadas</p>
+    <label>Empleado</label>
+    <select id="selEmpleadoVer" onchange="renderVerEmpleado()"></select>
+    <div id="resultadoVer"></div>
+  </div>
+
+</div>
+
+<script>
+  // ====================== CONFIG ======================
+  const PASS_ADMIN = "admin123"; // 🔐 CAMBIA ESTA CONTRASEÑA
+  const EMPLEADOS = ["Julio Cesar", "Fabian", "Mauricio", "Uriel", "Jazmin", "Edmundo", "Diego", "Andres", "Rocio"];
+
+  // 📱 Números de WhatsApp por empleado (52 + 10 dígitos, México)
+  const NUMEROS = {
+    "Julio Cesar": "529987313575",
+    "Fabian":      "522213980027",
+    "Mauricio":    "522221055450",
+    "Uriel":       "522214388395",
+    "Jazmin":      "522212491702",
+    "Edmundo":     "522226979999",
+    "Diego":       "522216296934",
+    "Andres":      "522225113424",   
+    "Rocio":       "522225485795"
+  };
+
+  const STORAGE_KEY = "vacaciones_plantilla_v1";
+
+  // ====================== NAVEGACIÓN ======================
+  function irA(id) {
+    document.querySelectorAll(".seccion").forEach(s => s.classList.remove("activa"));
+    document.getElementById(id).classList.add("activa");
+    window.scrollTo(0, 0);
+
+    if (id === "asignar") {
+      cargarSelects();
+      document.getElementById("alertaAsignar").className = "alerta";
+    }
+    if (id === "modificarLista") renderModificarLista();
+    if (id === "eliminarLista") renderEliminarLista();
+    if (id === "verLista") { cargarSelects(); renderVerEmpleado(); }
+  }
+
+  function cargarSelects() {
+    const selAsignar = document.getElementById("selEmpleadoAsignar");
+    const selVer = document.getElementById("selEmpleadoVer");
+    if (selAsignar.options.length === 0) {
+      EMPLEADOS.forEach(n => {
+        selAsignar.innerHTML += `<option value="${n}">${n}</option>`;
+        selVer.innerHTML += `<option value="${n}">${n}</option>`;
+      });
+    }
+  }
+
+  // ====================== LOGIN ======================
+  function validarPass() {
+    const pass = document.getElementById("passAdmin").value;
+    const alerta = document.getElementById("alertaLogin");
+    if (pass === PASS_ADMIN) {
+      alerta.className = "alerta ok";
+      alerta.textContent = "✅ Acceso concedido";
+      document.getElementById("passAdmin").value = "";
+      setTimeout(() => irA("panelAdmin"), 400);
+    } else {
+      alerta.className = "alerta error";
+      alerta.textContent = "❌ Contraseña incorrecta";
+    }
+  }
+
+  // ====================== STORAGE ======================
+  function getVacaciones() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch { return []; }
+  }
+  function setVacaciones(arr) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+  }
+
+  // ====================== ASIGNAR ======================
+  function asignarVacaciones() {
+    const empleado = document.getElementById("selEmpleadoAsignar").value;
+    const inicio = document.getElementById("fechaInicio").value;
+    const fin = document.getElementById("fechaFin").value;
+    const alerta = document.getElementById("alertaAsignar");
+
+    if (!inicio || !fin) {
+      alerta.className = "alerta error";
+      alerta.textContent = "❌ Debes seleccionar ambas fechas";
+      return;
+    }
+    if (new Date(fin) < new Date(inicio)) {
+      alerta.className = "alerta error";
+      alerta.textContent = "❌ La fecha de fin no puede ser menor a la de inicio";
+      return;
+    }
+
+    const vacaciones = getVacaciones();
+    const traslape = vacaciones.find(v =>
+      v.empleado === empleado &&
+      !(new Date(fin) < new Date(v.inicio) || new Date(inicio) > new Date(v.fin))
+    );
+    if (traslape) {
+      alerta.className = "alerta error";
+      alerta.textContent = `❌ ${empleado} ya tiene vacaciones en esas fechas (${formatearFecha(traslape.inicio)} a ${formatearFecha(traslape.fin)})`;
+      return;
+    }
+
+    const nuevo = {
+      id: Date.now(),
+      empleado,
+      inicio,
+      fin,
+      creado: new Date().toISOString()
+    };
+    vacaciones.push(nuevo);
+    setVacaciones(vacaciones);
+
+    alerta.className = "alerta ok";
+    alerta.textContent = "✅ Vacaciones guardadas correctamente";
+
+    document.getElementById("fechaInicio").value = "";
+    document.getElementById("fechaFin").value = "";
+
+    generarPDFyEnviar(nuevo);
+  }
+
+  // ====================== MODIFICAR ======================
+  let idEditando = null;
+
+  function renderModificarLista() {
+    const cont = document.getElementById("listaModificar");
+    const vacaciones = getVacaciones();
+    if (vacaciones.length === 0) {
+      cont.innerHTML = '<div class="vacio">No hay vacaciones registradas.</div>';
+      return;
+    }
+    cont.innerHTML = vacaciones
+      .sort((a,b) => a.empleado.localeCompare(b.empleado))
+      .map(v => `
+        <div class="tarjeta">
+          <h3>${v.empleado}</h3>
+          <p>📅 ${formatearFecha(v.inicio)} → ${formatearFecha(v.fin)}</p>
+          <p>⏳ ${diasEntre(v.inicio, v.fin)} días</p>
+          <button class="btn btn-naranja" style="margin-top:10px; padding:8px; font-size:14px;"
+            onclick="abrirEditar(${v.id})">✏️ Editar</button>
+        </div>
+      `).join("");
+  }
+
+  function abrirEditar(id) {
+    const v = getVacaciones().find(x => x.id === id);
+    if (!v) return;
+    idEditando = id;
+    document.getElementById("nombreEditando").textContent = "Empleado: " + v.empleado;
+    document.getElementById("editInicio").value = v.inicio;
+    document.getElementById("editFin").value = v.fin;
+    document.getElementById("alertaEditar").className = "alerta";
+    irA("modificarForm");
+  }
+
+  function guardarEdicion() {
+    const inicio = document.getElementById("editInicio").value;
+    const fin = document.getElementById("editFin").value;
+    const alerta = document.getElementById("alertaEditar");
+
+    if (!inicio || !fin) {
+      alerta.className = "alerta error";
+      alerta.textContent = "❌ Debes seleccionar ambas fechas";
+      return;
+    }
+    if (new Date(fin) < new Date(inicio)) {
+      alerta.className = "alerta error";
+      alerta.textContent = "❌ La fecha de fin no puede ser menor a la de inicio";
+      return;
+    }
+
+    const vacaciones = getVacaciones();
+    const idx = vacaciones.findIndex(x => x.id === idEditando);
+    if (idx === -1) return;
+
+    vacaciones[idx].inicio = inicio;
+    vacaciones[idx].fin = fin;
+    setVacaciones(vacaciones);
+
+    alerta.className = "alerta ok";
+    alerta.textContent = "✅ Cambios guardados";
+
+    setTimeout(() => irA("modificarLista"), 800);
+  }
+
+  // ====================== ELIMINAR ======================
+  function renderEliminarLista() {
+    const cont = document.getElementById("listaEliminar");
+    const vacaciones = getVacaciones();
+    if (vacaciones.length === 0) {
+      cont.innerHTML = '<div class="vacio">No hay vacaciones registradas.</div>';
+      return;
+    }
+    cont.innerHTML = vacaciones
+      .sort((a,b) => a.empleado.localeCompare(b.empleado))
+      .map(v => `
+        <div class="tarjeta">
+          <h3>${v.empleado}</h3>
+          <p>📅 ${formatearFecha(v.inicio)} → ${formatearFecha(v.fin)}</p>
+          <button class="btn btn-rojo" style="margin-top:10px; padding:8px; font-size:14px;"
+            onclick="eliminarRegistro(${v.id})">🗑️ Eliminar</button>
+        </div>
+      `).join("");
+  }
+
+  function eliminarRegistro(id) {
+    if (!confirm("¿Seguro que deseas eliminar este registro?")) return;
+    const vacaciones = getVacaciones().filter(x => x.id !== id);
+    setVacaciones(vacaciones);
+    renderEliminarLista();
+  }
+
+  // ====================== VER (PÚBLICO) ======================
+  function renderVerEmpleado() {
+    const empleado = document.getElementById("selEmpleadoVer").value;
+    const cont = document.getElementById("resultadoVer");
+    const vacaciones = getVacaciones().filter(v => v.empleado === empleado);
+
+    if (vacaciones.length === 0) {
+      cont.innerHTML = `<div class="vacio">${empleado} no tiene vacaciones asignadas.</div>`;
+      return;
+    }
+
+    cont.innerHTML = vacaciones
+      .sort((a,b) => new Date(a.inicio) - new Date(b.inicio))
+      .map(v => {
+        const estado = calcularEstado(v.inicio, v.fin);
+        return `
+          <div class="tarjeta">
+            <h3>${v.empleado}</h3>
+            <p>📅 Inicio: ${formatearFecha(v.inicio)}</p>
+            <p>📅 Fin: ${formatearFecha(v.fin)}</p>
+            <p>⏳ Días: ${diasEntre(v.inicio, v.fin)}</p>
+            <span class="estado estado-${estado.clase}">${estado.texto}</span>
+          </div>
+        `;
+      }).join("");
+  }
+
+  // ====================== UTILIDADES ======================
+  function formatearFecha(iso) {
+    const [y, m, d] = iso.split("-");
+    return `${d}/${m}/${y}`;
+  }
+
+  function diasEntre(inicio, fin) {
+    const a = new Date(inicio);
+    const b = new Date(fin);
+    return Math.floor((b - a) / (1000 * 60 * 60 * 24)) + 1;
+  }
+
+  function calcularEstado(inicio, fin) {
+    const hoy = new Date();
+    hoy.setHours(0,0,0,0);
+    const i = new Date(inicio);
+    const f = new Date(fin);
+    if (hoy < i) return { clase: "pendiente", texto: "⏳ Pendiente" };
+    if (hoy > f) return { clase: "vencida", texto: "✅ Finalizada" };
+    return { clase: "activa", texto: "🌴 En curso" };
+  }
+
+  // ====================== PDF + WHATSAPP ======================
+  function generarPDFyEnviar(vacacion) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    doc.setFillColor(30, 60, 114);
+    doc.rect(0, 0, 210, 35, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(20);
+    doc.text("Comprobante de Vacaciones", 105, 18, { align: "center" });
+    doc.setFontSize(11);
+    doc.text("Sistema de Gestión de Vacaciones", 105, 28, { align: "center" });
+
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(13);
+    let y = 55;
+    doc.setFont(undefined, "bold");
+    doc.text("Empleado:", 20, y);
+    doc.setFont(undefined, "normal");
+    doc.text(vacacion.empleado, 60, y);
+
+    y += 12;
+    doc.setFont(undefined, "bold");
+    doc.text("Fecha inicio:", 20, y);
+    doc.setFont(undefined, "normal");
+    doc.text(formatearFecha(vacacion.inicio), 60, y);
+
+    y += 10;
+    doc.setFont(undefined, "bold");
+    doc.text("Fecha fin:", 20, y);
+    doc.setFont(undefined, "normal");
+    doc.text(formatearFecha(vacacion.fin), 60, y);
+
+    y += 10;
+    doc.setFont(undefined, "bold");
+    doc.text("Días totales:", 20, y);
+    doc.setFont(undefined, "normal");
+    doc.text(diasEntre(vacacion.inicio, vacacion.fin).toString(), 60, y);
+
+    y += 10;
+    doc.setFont(undefined, "bold");
+    doc.text("Estado:", 20, y);
+    doc.setFont(undefined, "normal");
+    const estado = calcularEstado(vacacion.inicio, vacacion.fin);
+    doc.text(estado.texto, 60, y);
+
+    y += 25;
+    doc.setDrawColor(200, 200, 200);
+    doc.line(20, y, 190, y);
+    y += 10;
+    doc.setFontSize(9);
+    doc.setTextColor(120, 120, 120);
+    doc.text("Generado el " + new Date().toLocaleString("es-MX"), 105, y, { align: "center" });
+
+    const nombreArchivo = `Vacaciones_${vacacion.empleado.replace(/\s+/g, "_")}_${vacacion.inicio}.pdf`;
+    doc.save(nombreArchivo);
+
+    const numero = NUMEROS[vacacion.empleado] || "";
+    const mensaje =
+      `*Comprobante de Vacaciones*%0A%0A` +
+      `👤 *Empleado:* ${encodeURIComponent(vacacion.empleado)}%0A` +
+      `📅 *Inicio:* ${formatearFecha(vacacion.inicio)}%0A` +
+      `📅 *Fin:* ${formatearFecha(vacacion.fin)}%0A` +
+      `⏳ *Días:* ${diasEntre(vacacion.inicio, vacacion.fin)}%0A%0A` +
+      `📎 Adjunto comprobante en PDF.`;
+
+    if (numero) {
+      setTimeout(() => {
+        window.open(`https://wa.me/${numero}?text=${mensaje}`, "_blank");
+      }, 800);
+    } else {
+      setTimeout(() => {
+        alert("⚠️ No hay número de WhatsApp configurado para " + vacacion.empleado + ".\n\nEl PDF ya se descargó. Configura el número en el objeto NUMEROS del código.");
+      }, 800);
+    }
+  }
+
+  // ====================== PWA: BOTÓN INSTALAR ======================
+  let deferredPrompt = null;
+  const btnInstalar = document.getElementById("btnInstalar");
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    btnInstalar.style.display = "block";
+  });
+
+  btnInstalar.addEventListener("click", async () => {
+    if (!deferredPrompt) {
+      alert("Si el botón no funciona, instala manualmente desde el menú del navegador → 'Agregar a pantalla de inicio'.");
+      return;
+    }
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    console.log("Resultado instalación:", outcome);
+    deferredPrompt = null;
+    btnInstalar.style.display = "none";
+  });
+
+  window.addEventListener("appinstalled", () => {
+    btnInstalar.style.display = "none";
+    deferredPrompt = null;
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js")
+        .then(() => console.log("✅ Service Worker registrado"))
+        .catch((err) => console.log("❌ Error SW:", err));
+    });
+  }
+
+  // ====================== INICIO ======================
+  cargarSelects();
+</script>
+
+</body>
+</html>
