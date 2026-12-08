@@ -8,11 +8,12 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   
-  <!-- Metas para iOS -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
+  <!-- jsPDF y html2canvas (por si se requiere a futuro, pero usaremos jsPDF puro) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     body {
@@ -96,6 +97,8 @@
     }
     .tarjeta h3 { color: #1e3c72; font-size: 16px; margin-bottom: 6px; }
     .tarjeta p { font-size: 14px; color: #555; margin-bottom: 3px; }
+    .firmado { font-size: 13px; font-weight: bold; color: #1e7e34; margin-top: 5px; display: inline-block; background: #e8f8ec; padding: 4px 8px; border-radius: 6px; }
+    .pendiente { font-size: 13px; font-weight: bold; color: #e67e22; margin-top: 5px; display: inline-block; background: #fef5e7; padding: 4px 8px; border-radius: 6px; }
 
     .vacio { text-align: center; color: #999; padding: 30px 10px; font-size: 14px; }
 
@@ -163,7 +166,7 @@
     <h1>🌴 Vacaciones</h1>
     <p class="sub">Gestión de vacaciones de la plantilla</p>
     <button class="btn btn-primario" onclick="irA('login')">🔐 Asignar vacaciones</button>
-    <button class="btn btn-verde" onclick="irA('verLista')">👀 Ver vacaciones</button>
+    <button class="btn btn-verde" onclick="irA('verLista')">👀 Ver vacaciones / Firmar</button>
     <button class="btn" id="btnInstalar" type="button">⬇️ Instalar en el teléfono</button>
   </div>
 
@@ -236,11 +239,11 @@
     <div id="listaEliminar"></div>
   </div>
 
-  <!-- VER LISTA -->
+  <!-- VER LISTA (EMPLEADOS Y ADMIN) -->
   <div id="verLista" class="seccion">
     <button class="back" onclick="irA('menuPrincipal')">← Volver</button>
-    <h1>👀 Ver vacaciones</h1>
-    <p class="sub">Consulta las vacaciones asignadas</p>
+    <h1>👀 Consultar vacaciones</h1>
+    <p class="sub">Busca tu nombre para ver o firmar</p>
     <label>Empleado</label>
     <select id="selEmpleadoVer" onchange="renderVerEmpleado()"></select>
     <div id="cargandoVer" style="display:none; text-align:center; padding:20px; color:#1e3c72;">Buscando... ⏳</div>
@@ -265,7 +268,6 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
   import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-  // Configuración de Firebase (Vacaciones)
   const firebaseConfig = {
     apiKey: "AIzaSyB6ZFa8ALh6lnO5RPD6oJ0FqTGvhaoNKus",
     authDomain: "vacaciones-bb7de.firebaseapp.com",
@@ -402,7 +404,7 @@
 
     try {
       const { db, collection, addDoc } = window.firebaseDB;
-      const nuevo = { empleado, inicio, fin, creado: new Date().toISOString() };
+      const nuevo = { empleado, inicio, fin, creado: new Date().toISOString(), firmado: false };
       const docRef = await addDoc(collection(db, "vacaciones"), nuevo);
       vacacionActual = { id: docRef.id, ...nuevo };
 
@@ -428,7 +430,7 @@
     vacacionActual = null;
   }
 
-  // MODIFICAR
+  // MODIFICAR (Admin ve si está firmado o no)
   function cargarModificarLista() {
     document.getElementById("cargandoModificar").style.display = "block";
     document.getElementById("listaModificar").innerHTML = "";
@@ -445,17 +447,20 @@
     }
     cont.innerHTML = datosGlobales
       .sort((a,b) => a.empleado.localeCompare(b.empleado))
-      .map(v => `
+      .map(v => {
+        const badge = v.firmado ? `<span class="firmado">✅ Firmado de enterado</span>` : `<span class="pendiente">⏳ Sin firma</span>`;
+        return `
         <div class="tarjeta">
           <h3>${v.empleado}</h3>
           <p>📅 ${formatearFecha(v.inicio)} → ${formatearFecha(v.fin)}</p>
           <p>⏳ ${diasEntre(v.inicio, v.fin)} días</p>
+          ${badge}
           <div class="fila" style="margin-top:10px;">
             <button class="btn btn-naranja" style="padding:8px; font-size:14px;" onclick="abrirEditar('${v.id}')">✏️ Editar</button>
             <button class="btn btn-azul" style="padding:8px; font-size:14px;" onclick="reabrirOpciones('${v.id}')">📄 PDF</button>
           </div>
         </div>
-      `).join("");
+      `}).join("");
   }
 
   function abrirEditar(id) {
@@ -492,7 +497,7 @@
     try {
       const { db, doc, updateDoc } = window.firebaseDB;
       const docRef = doc(db, "vacaciones", idEditando);
-      await updateDoc(docRef, { inicio, fin });
+      await updateDoc(docRef, { inicio, fin }); // Al editar, podrías volver a poner firmado: false si quisieras
 
       alerta.className = "alerta ok";
       alerta.textContent = "✅ Cambios guardados en la nube";
@@ -552,7 +557,7 @@
     }
   }
 
-  // VER
+  // VER (EMPLEADOS - FIRMA)
   function renderVerEmpleado() {
     const empleado = document.getElementById("selEmpleadoVer").value;
     const cont = document.getElementById("resultadoVer");
@@ -566,17 +571,47 @@
     }
 
     cont.innerHTML = vacaciones
-      .map(v => `
+      .map(v => {
+        let botonFirma = "";
+        let badge = "";
+        
+        if (v.firmado) {
+          badge = `<span class="firmado">✅ Firmado de enterado</span>`;
+          botonFirma = `<button class="btn btn-gris" style="padding:8px; font-size:14px; margin-top:8px;" disabled>✅ Ya firmado</button>`;
+        } else {
+          badge = `<span class="pendiente">⏳ Pendiente de firma</span>`;
+          botonFirma = `<button class="btn btn-verde" style="padding:8px; font-size:14px; margin-top:8px;" onclick="firmarEnterado('${v.id}')">✍️ Firmar de Enterado</button>`;
+        }
+
+        return `
         <div class="tarjeta">
           <h3>${v.empleado}</h3>
           <p>📅 Inicio: ${formatearFecha(v.inicio)}</p>
           <p>📅 Fin: ${formatearFecha(v.fin)}</p>
           <p>⏳ Días: ${diasEntre(v.inicio, v.fin)}</p>
+          ${badge}
           <div class="fila" style="margin-top:10px;">
-            <button class="btn btn-azul" style="padding:8px; font-size:14px;" onclick="reabrirOpciones('${v.id}')">📄 Comprobante</button>
+            <button class="btn btn-azul" style="padding:8px; font-size:14px;" onclick="reabrirOpciones('${v.id}')">📄 PDF</button>
           </div>
+          ${botonFirma}
         </div>
-      `).join("");
+      `}).join("");
+  }
+
+  // FIRMAR ENTERADO
+  async function firmarEnterado(id) {
+    if (!confirm("¿Confirmas que has leído y estás de acuerdo con tus vacaciones?")) return;
+    try {
+      const { db, doc, updateDoc } = window.firebaseDB;
+      await updateDoc(doc(db, "vacaciones", id), {
+        firmado: true,
+        fechaFirma: new Date().toISOString()
+      });
+      alert("✅ ¡Has firmado de enterado! El administrador ya puede ver tu firma.");
+    } catch (error) {
+      console.error(error);
+      alert("❌ Error al firmar. Intenta de nuevo.");
+    }
   }
 
   // UTILIDADES
@@ -591,57 +626,84 @@
     return Math.floor((b - a) / (1000 * 60 * 60 * 24)) + 1;
   }
 
-  // PDF Y WHATSAPP
+  // PDF (MEJORADO ESTÉTICA Y CARACTERES ESPECIALES)
   function crearPDF(vacacion) {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
 
-    doc.setFillColor(30, 60, 114);
-    doc.rect(0, 0, 210, 35, "F");
+    // Fondo superior
+    doc.setFillColor(30, 60, 114); // #1e3c72
+    doc.rect(0, 0, 210, 40, "F");
+    
+    // Título
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(20);
-    doc.text("Comprobante de Vacaciones", 105, 18, { align: "center" });
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(22);
+    doc.text("Comprobante de Vacaciones", 105, 20, { align: "center" });
     doc.setFontSize(11);
-    doc.text("Sistema de Gestión de Vacaciones", 105, 28, { align: "center" });
+    doc.text("Sistema de Gestión de Vacaciones", 105, 30, { align: "center" });
 
-    doc.setTextColor(0, 0, 0);
-    doc.setFontSize(13);
-    let y = 60;
-    doc.setFont(undefined, "bold");
-    doc.text("Empleado:", 20, y);
-    doc.setFont(undefined, "normal");
-    doc.text(vacacion.empleado, 60, y);
-
-    y += 14;
-    doc.setFont(undefined, "bold");
-    doc.text("Fecha inicio:", 20, y);
-    doc.setFont(undefined, "normal");
-    doc.text(formatearFecha(vacacion.inicio), 60, y);
-
-    y += 12;
-    doc.setFont(undefined, "bold");
-    doc.text("Fecha fin:", 20, y);
-    doc.setFont(undefined, "normal");
-    doc.text(formatearFecha(vacacion.fin), 60, y);
-
-    y += 12;
-    doc.setFont(undefined, "bold");
-    doc.text("Días totales:", 20, y);
-    doc.setFont(undefined, "normal");
-    doc.text(diasEntre(vacacion.inicio, vacacion.fin).toString(), 60, y);
-
-    y += 30;
+    // Caja de contenido
     doc.setDrawColor(200, 200, 200);
-    doc.line(20, y, 190, y);
-    y += 10;
-    doc.setFontSize(9);
-    doc.setTextColor(120, 120, 120);
+    doc.setFillColor(250, 250, 250);
+    doc.roundedRect(15, 50, 180, 100, 3, 3, "FD"); // Fondo gris claro
+
+    // Datos
+    doc.setTextColor(50, 50, 50);
+    doc.setFontSize(12);
+    let y = 65;
+    
+    doc.setFont("helvetica", "bold");
+    doc.text("Empleado:", 25, y);
+    doc.setFont("helvetica", "normal");
+    doc.text(vacacion.empleado, 65, y);
+
+    y += 15;
+    doc.setFont("helvetica", "bold");
+    doc.text("Fecha de inicio:", 25, y);
+    doc.setFont("helvetica", "normal");
+    doc.text(formatearFecha(vacacion.inicio), 65, y);
+
+    y += 15;
+    doc.setFont("helvetica", "bold");
+    doc.text("Fecha de fin:", 25, y);
+    doc.setFont("helvetica", "normal");
+    doc.text(formatearFecha(vacacion.fin), 65, y);
+
+    y += 15;
+    doc.setFont("helvetica", "bold");
+    doc.text("Días totales:", 25, y);
+    doc.setFont("helvetica", "normal");
+    doc.text(diasEntre(vacacion.inicio, vacacion.fin).toString(), 65, y);
+
+    y += 15;
+    doc.setFont("helvetica", "bold");
+    doc.text("Estado de firma:", 25, y);
+    doc.setFont("helvetica", "normal");
+    if (vacacion.firmado) {
+      doc.setTextColor(30, 126, 52); // Verde
+      doc.text("Firmado de enterado", 65, y);
+    } else {
+      doc.setTextColor(230, 126, 34); // Naranja
+      doc.text("Pendiente de firma", 65, y);
+    }
+
+    // Sello de generación
+    y = 180;
+    doc.setTextColor(150, 150, 150);
+    doc.setFontSize(10);
     doc.text("Generado el " + new Date().toLocaleString("es-MX"), 105, y, { align: "center" });
+
+    // Línea de firma
+    y += 20;
+    doc.setDrawColor(100, 100, 100);
+    doc.line(60, y, 150, y);
+    doc.setFontSize(9);
+    doc.text("Firma del empleado", 105, y + 5, { align: "center" });
 
     return doc;
   }
 
-  // 🔥 WHATSAPP OPTIMIZADO PARA iOS
   function enviarWhatsApp() {
     if (!vacacionActual) return;
     const v = vacacionActual;
@@ -652,92 +714,8 @@
       return;
     }
 
-    // 1. Abrimos WhatsApp PRIMERO (Síncrono, justo en el clic para iOS)
     const mensaje =
       `*Comprobante de Vacaciones*%0A%0A` +
       `👤 *Empleado:* ${encodeURIComponent(v.empleado)}%0A` +
       `📅 *Inicio:* ${formatearFecha(v.inicio)}%0A` +
-      `📅 *Fin:* ${formatearFecha(v.fin)}%0A` +
-      `⏳ *Días:* ${diasEntre(v.inicio, v.fin)}%0A%0A` +
-      `📎 Adjunto comprobante en PDF.`;
-
-    window.open(`https://wa.me/${numero}?text=${mensaje}`, "_blank");
-
-    // 2. Generar y descargar el PDF justo después
-    setTimeout(() => {
-      const doc = crearPDF(v);
-      const nombreArchivo = `Vacaciones_${v.empleado.replace(/\s+/g, "_")}_${v.inicio}.pdf`;
-      doc.save(nombreArchivo);
-      
-      setTimeout(() => {
-        alert("✅ WhatsApp abierto.\n\n📎 El PDF se ha descargado. Ahora solo adjúntalo en el chat y envíalo.");
-      }, 500);
-    }, 800);
-
-    cerrarModal();
-  }
-
-  function imprimirPDF() {
-    if (!vacacionActual) return;
-    const doc = crearPDF(vacacionActual);
-    doc.save(`Vacaciones_${vacacionActual.empleado.replace(/\s+/g, "_")}_${vacacionActual.inicio}.pdf`);
-    
-    setTimeout(() => {
-      alert("✅ PDF descargado.\n\nPuedes abrirlo desde tu carpeta de Descargas para imprimirlo o compartirlo.");
-    }, 500);
-    
-    cerrarModal();
-  }
-
-  // PWA
-  let deferredPrompt = null;
-  const btnInstalar = document.getElementById("btnInstalar");
-
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    btnInstalar.style.display = "flex";
-  });
-
-  btnInstalar.addEventListener("click", async () => {
-    if (!deferredPrompt) {
-      alert("Si el botón no funciona, instala manualmente desde el menú del navegador → 'Agregar a pantalla de inicio'.");
-      return;
-    }
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt = null;
-    btnInstalar.style.display = "none";
-  });
-
-  window.addEventListener("appinstalled", () => {
-    btnInstalar.style.display = "none";
-    deferredPrompt = null;
-  });
-
-  // REGISTRO DEL SERVICE WORKER (V2)
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw-v2.js").then((reg) => {
-        reg.onupdatefound = () => {
-          const installingWorker = reg.installing;
-          installingWorker.onstatechange = () => {
-            if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
-              window.location.reload(); 
-            }
-          };
-        };
-      }).catch((err) => console.log("❌ Error SW:", err));
-    });
-  }
-
-  // INICIO
-  setTimeout(() => {
-    cargarSelects();
-    suscribirDatos();
-  }, 500);
-
-</script>
-
-</body>
-</html>
+      `📅 *Fin:* ${formatearFecha(v.fin)}%
