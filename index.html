@@ -718,4 +718,85 @@
       `*Comprobante de Vacaciones*%0A%0A` +
       `👤 *Empleado:* ${encodeURIComponent(v.empleado)}%0A` +
       `📅 *Inicio:* ${formatearFecha(v.inicio)}%0A` +
-      `📅 *Fin:* ${formatearFecha(v.fin)}%
+      `📅 *Fin:* ${formatearFecha(v.fin)}%0A` +
+      `⏳ *Días:* ${diasEntre(v.inicio, v.fin)}%0A%0A` +
+      `📎 Adjunto comprobante en PDF.`;
+
+    window.open(`https://wa.me/${numero}?text=${mensaje}`, "_blank");
+
+    setTimeout(() => {
+      const doc = crearPDF(v);
+      const nombreArchivo = `Vacaciones_${v.empleado.replace(/\s+/g, "_")}_${v.inicio}.pdf`;
+      doc.save(nombreArchivo);
+      
+      setTimeout(() => {
+        alert("✅ WhatsApp abierto.\n\n📎 El PDF se ha descargado. Ahora solo adjúntalo en el chat y envíalo.");
+      }, 500);
+    }, 800);
+
+    cerrarModal();
+  }
+
+  function imprimirPDF() {
+    if (!vacacionActual) return;
+    const doc = crearPDF(vacacionActual);
+    doc.save(`Vacaciones_${vacacionActual.empleado.replace(/\s+/g, "_")}_${vacacionActual.inicio}.pdf`);
+    
+    setTimeout(() => {
+      alert("✅ PDF descargado.\n\nPuedes abrirlo desde tu carpeta de Descargas para imprimirlo o compartirlo.");
+    }, 500);
+    
+    cerrarModal();
+  }
+
+  // PWA
+  let deferredPrompt = null;
+  const btnInstalar = document.getElementById("btnInstalar");
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    btnInstalar.style.display = "flex";
+  });
+
+  btnInstalar.addEventListener("click", async () => {
+    if (!deferredPrompt) {
+      alert("Si el botón no funciona, instala manualmente desde el menú del navegador → 'Agregar a pantalla de inicio'.");
+      return;
+    }
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    btnInstalar.style.display = "none";
+  });
+
+  window.addEventListener("appinstalled", () => {
+    btnInstalar.style.display = "none";
+    deferredPrompt = null;
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw-v3.js").then((reg) => {
+        reg.onupdatefound = () => {
+          const installingWorker = reg.installing;
+          installingWorker.onstatechange = () => {
+            if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              window.location.reload(); 
+            }
+          };
+        };
+      }).catch((err) => console.log("❌ Error SW:", err));
+    });
+  }
+
+  // INICIO
+  setTimeout(() => {
+    cargarSelects();
+    suscribirDatos();
+  }, 500);
+
+</script>
+
+</body>
+</html>
